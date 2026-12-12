@@ -7,6 +7,7 @@ const bodyParser = require('body-parser');
 var cors = require('cors')
 //setting
 var morgan = require('morgan');
+require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 
 
@@ -24,10 +25,30 @@ const port = 3020;
 
 
 
-// MongoDB 连接字符串
-const dbURI = 'mongodb://manfai:mf330@localhost:27017/shopmanagement_react';
-// const dbURI = 'mongodb://localhost:27017/shopmanagement_react';
-// 连接到 MongoDB
+function redactMongoUri(value) {
+  return String(value == null ? '' : value).replace(/\/\/([^/@\s:]*)(:[^@/\s]*)?@/g, '//***:***@');
+}
+
+function mongoUri() {
+  if (process.env.MONGODB_URI) {
+    return process.env.MONGODB_URI;
+  }
+  const user = process.env.MONGODB_USER;
+  const pass = process.env.MONGODB_PASSWORD;
+  const host = process.env.MONGODB_HOST || 'localhost';
+  const portNumber = process.env.MONGODB_PORT || '27017';
+  const db = process.env.MONGODB_DB || 'shopmanagement_react';
+  if (user && pass) {
+    return `mongodb://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}:${portNumber}/${db}`;
+  }
+  return `mongodb://${host}:${portNumber}/${db}`;
+}
+
+if (!process.env.MONGODB_URI && !(process.env.MONGODB_USER && process.env.MONGODB_PASSWORD)) {
+  console.warn('MongoDB credentials are not set. Set MONGODB_URI or MONGODB_USER and MONGODB_PASSWORD. Connecting without authentication.');
+}
+
+const dbURI = mongoUri();
 mongoose.connect(dbURI)
   .then(() => {
     console.log('Connected to MongoDB');
@@ -36,7 +57,7 @@ mongoose.connect(dbURI)
       console.log(`Server is running on http://localhost:${port}`);
     });
   })
-  .catch(err => console.error('MongoDB connection error:', err));
+  .catch(err => console.error('MongoDB connection error:', redactMongoUri(err && err.message ? err.message : err)));
 
 
 

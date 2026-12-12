@@ -20,7 +20,7 @@ export default function Account() {
     class UserEdit {
         role: string = user.role;
         username: string = user.username;
-        password: string = user.password;
+        password: string = '';
     }
     const [useredit, setUserEdit] = useState<UserEdit>(new UserEdit())
 
@@ -30,6 +30,7 @@ export default function Account() {
 
             if (result.status !== 'failed') {
                 dispatch(setUser({ ...result.user, token: user.token }))
+                setUserEdit({ ...useredit, password: "" })
                 Swal.fire('更新個人資料', "更新成功", "success")
             } else {
                 Swal.fire('更新個人資料', '更新失敗', 'error')
@@ -44,7 +45,7 @@ export default function Account() {
 
     useEffect(() => {
         if (!action) {
-            if (useredit.password !== user.password || useredit.role !== user.role || useredit.username !== user.username) {
+            if (useredit.password !== "" || useredit.username !== user.username) {
                 handleEditInfo()
             }
         }
@@ -53,7 +54,8 @@ export default function Account() {
     const handleImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
         if (file) {
-            let response = await ApiHelper.AsyncUploadImage(file, user._id, "user");
+            let response = await ApiHelper.AsyncUploadImage(file, user.token);
+            if (!response || typeof response.path !== "string") return;
             dispatch(updateIconUrl(response.path))
             setImage(response.path)
         }
@@ -84,9 +86,8 @@ export default function Account() {
                 <div className='relative w-full flex justify-center -mt-16'>
                     <input
                         type="file"
-                        accept="image/jpg,image/jpeg,image/png,image/gif"
+                        accept="image/jpeg,image/png"
                         onChange={handleImageUpload}
-                        multiple
                         className="hidden"
                         id="imageUpload"
                     />
@@ -115,7 +116,7 @@ export default function Account() {
                         <AccordionDetails>
                             <div className=' overflow-y-scroll '>
                                 <div className='space-y-5 flex-none '>
-                                    <TextField label={'權限'} variant="standard" value={useredit.role} fullWidth disabled={user.role === 'user' ? true : false} />
+                                    <TextField label={'權限'} variant="standard" value={useredit.role} fullWidth disabled />
                                     <TextField label={'名字'} variant="standard" value={useredit.username} onChange={(e) => { setUserEdit({ ...useredit, username: e.target.value }) }} fullWidth />
                                     <TextField label={"密碼"} type='password' variant="standard" value={useredit.password} onChange={(e) => { setUserEdit({ ...useredit, password: e.target.value }) }} fullWidth />
 

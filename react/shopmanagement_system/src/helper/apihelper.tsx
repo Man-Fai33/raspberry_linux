@@ -54,15 +54,14 @@ export const ApiHelper = {
             return msg;
         }
     },
-    AsyncUploadImage: async (image: any, id: string, type: string) => {
+    AsyncUploadImage: async (image: any, token: string) => {
         try {
             let data = new FormData();
             data.append('Image', image)
-            data.append('id', id)
-            data.append('type', type)
             let url = URL.Url.Upload
             let response = await fetch(url, {
                 method: methods.post,
+                headers: { Authorization: "Bearer " + token },
                 body: data
             })
             let result = await response.json();
@@ -74,12 +73,10 @@ export const ApiHelper = {
     },
     AsyncUserEdit: async (user: SignedUser) => {
         try {
-            header['Authorization'] = `Bearer ${user.token}`;
-            console.log(JSON.stringify(user))
             let response = await fetch(URL.Url.User, {
-                headers: header,
+                headers: { ...header, Authorization: "Bearer " + user.token },
                 method: methods.put,
-                body: JSON.stringify(user),
+                body: JSON.stringify({ username: user.username, password: user.password }),
             })
             let respJson = await response.json();
             return respJson;

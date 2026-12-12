@@ -54,7 +54,7 @@ router.patch('/:id', getBlog, async (req, res) => {
 
 router.delete('/:id', getBlog, async (req, res) => {
     try {
-        await res.blog.remove();
+        await res.blog.deleteOne();
         res.json({ message: 'Deleted Blog' });
     } catch (err) {
         res.status(500).json({ message: err.message });

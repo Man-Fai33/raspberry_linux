@@ -5,6 +5,7 @@ const multer = require('multer');
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
 const User = require('../models/user');
+const { verifyToken } = require('../protect');
 const fs = require('fs').promises; // for async file operations
 // Multer 配置
 const storage = multer.diskStorage({
@@ -38,7 +39,7 @@ const imgUploadHandler = (req, res, next) => {
     singleImgUpload(req, res, function (err) {
         if (err instanceof multer.MulterError) {
             // Multer 发生错误
-            return next(err);
+            return res.status(400).json({ status: 'failed' });
         } else if (err) {
             // 其他未知错误
             return next(err);
@@ -49,38 +50,21 @@ const imgUploadHandler = (req, res, next) => {
 };
 
 // 处理文件上传的路由
-router.post('/', imgUploadHandler, asyncHandler(async function (req, res, next) {
+router.post('/', verifyToken, imgUploadHandler, asyncHandler(async (req, res) => {
+    const file = req.file;
+    if (!file) return res.status(400).json({ status: 'failed' });
     try {
-        const { id, type } = req.body
-        const { file } = req;
-        const origin = req.headers.origin !== "https://cheungmanfai.ngrok.io/" ? `http://${req.get('host')}/images/${file.filename}` : req.headers.origin + '/images/' + file.filename
-
-        console.log(origin)
-        if (id !== undefined) {
-            if (type === "user") {
-                let iconUrl = await User.findOne({ _id: id })
-
-                let user = await User.findOneAndUpdate({ _id: id }, { $set: { iconUrl: origin } }, { new: true, useFindAndModify: false })
-                if (user !== null) {
-
-                    res.json({
-                        path: origin
-                    });
-
-
-                    if (iconUrl.iconUrl !== '') {
-                        const url = iconUrl.iconUrl.split('/images/')[1];
-                        await fs.unlink('public/images/' + url)
-                    }
-                    return res
-                }
-            }
+        const url = req.protocol + '://' + req.get('host') + '/images/' + file.filename;
+        const old = await User.findOneAndUpdate({ email: req.decoded.email }, { $set: { iconUrl: url } });
+        if (!old) {
+            await fs.unlink(file.path).catch(() => {});
+            return res.status(404).json({ status: 'failed' });
         }
-
-
-    } catch (err) {
-        console.log(err)
+        // Old files may still be referenced; clean them up separately after checking ownership.
+        return res.json({ path: url });
+    } catch {
+        await fs.unlink(file.path).catch(() => {});
+        return res.status(500).json({ status: 'failed' });
     }
 }));
-
 module.exports = router;
