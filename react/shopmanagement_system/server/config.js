@@ -2,8 +2,8 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const jwtSecret = process.env.JWT_SECRET;
-if (!jwtSecret) {
-  console.error('JWT_SECRET is required. Set it in the environment or in server/.env before starting the server.');
+if (!jwtSecret || jwtSecret.trim().length < 32) {
+  console.error('Set JWT_SECRET to a unique, randomly generated value of at least 32 characters before starting the server.');
   process.exit(1);
 }
 

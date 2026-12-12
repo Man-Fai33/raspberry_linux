@@ -10,7 +10,7 @@ const User = new mongoose.Schema({
     3. "Manager"
     4. "Admin"
     */
-    password: { type: String },
+    password: { type: String, select: false },
     role: { type: String, enum: ['user', 'employee', 'manager', 'admin'], default: 'user' },
     phone: { type: String, required: false },
     introduction: { type: String, default: "" },
@@ -21,5 +21,8 @@ const User = new mongoose.Schema({
     shop: { type: Array, required: false, default: [] },
     iconUrl: { type: String, default: "" }
 });
+function withoutPassword(_doc, value) { delete value.password; return value; }
+User.set('toJSON', { transform: withoutPassword });
+User.set('toObject', { transform: withoutPassword });
 module.exports = mongoose.model('User', User);
 module.exports.UserSchema = User;
